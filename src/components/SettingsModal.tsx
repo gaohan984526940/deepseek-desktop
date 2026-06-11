@@ -15,6 +15,8 @@ interface Props {
 }
 
 const MIN_THRESHOLD = 4;
+const MAX_THRESHOLD = 100;
+const MAX_KEEP = 50;
 
 export default function SettingsModal({
   apiKey,
@@ -36,13 +38,13 @@ export default function SettingsModal({
     let k = parseInt(keep, 10);
     if (!Number.isFinite(t)) t = 20;
     if (!Number.isFinite(k)) k = 6;
-    // 校验：阈值至少 MIN_THRESHOLD，保留条数必须小于阈值
-    if (t < MIN_THRESHOLD) {
-      setError(`压缩阈值至少为 ${MIN_THRESHOLD}`);
+    // 校验：阈值 [MIN_THRESHOLD, MAX_THRESHOLD]，保留 [1, MAX_KEEP] 且小于阈值
+    if (t < MIN_THRESHOLD || t > MAX_THRESHOLD) {
+      setError(`压缩阈值需在 ${MIN_THRESHOLD} ~ ${MAX_THRESHOLD} 之间`);
       return;
     }
-    if (k < 1) {
-      setError('保留条数至少为 1');
+    if (k < 1 || k > MAX_KEEP) {
+      setError(`保留条数需在 1 ~ ${MAX_KEEP} 之间`);
       return;
     }
     if (k >= t) {
@@ -102,6 +104,7 @@ export default function SettingsModal({
               className="num-input"
               type="number"
               min={MIN_THRESHOLD}
+              max={MAX_THRESHOLD}
               value={threshold}
               onChange={(e) => setThreshold(e.target.value)}
             />
@@ -113,6 +116,7 @@ export default function SettingsModal({
               className="num-input"
               type="number"
               min={1}
+              max={MAX_KEEP}
               value={keep}
               onChange={(e) => setKeep(e.target.value)}
             />
@@ -120,7 +124,8 @@ export default function SettingsModal({
           </div>
         </div>
         <p className="field-hint">
-          对话超过阈值时，较早的内容会自动总结为摘要，保证长对话不超限。
+          对话超过阈值时，较早的内容会自动总结为摘要，保证长对话不超限。阈值
+          {MIN_THRESHOLD}~{MAX_THRESHOLD}，保留 1~{MAX_KEEP} 且需小于阈值。
         </p>
         {error && <p className="field-error">{error}</p>}
 
