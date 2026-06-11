@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ChatMessage, Model } from './types';
+import type { ChatMessage, Model, FileAttachment } from './types';
 import { streamChat } from './api/deepseek';
 import { search, formatResults } from './api/tavily';
+import {
+  extractPaths,
+  basename,
+  formatFileContext,
+} from './api/attachments';
 import {
   shouldCompact,
   messagesToCompact,
@@ -263,13 +268,39 @@ export default function App() {
           patchMessage(aiMsg.id, { compacting: false });
         }
 
-        let systemPrompt: string | undefined;
+        // 读取消息中引用的本地文件
+        let fileContext: string | undefined;
+        const paths = extractPaths(text);
+        if (paths.length > 0 && window.api?.readFile) {
+          patchMessage(aiMsg.id, { reading: true });
+          const results = await Promise.all(
+            paths.map((p) => window.api.readFile(p))
+          );
+          fileContext = formatFileContext(results);
+          const attachments: FileAttachment[] = results.map((r) => ({
+            path: r.path,
+            name: basename(r.path),
+            ok: r.ok,
+          }));
+          // 把附件标记记到用户消息上（界面显示标签）
+          setMessages((prev) =>
+            prev.map((m) => (m.id === userMsg.id ? { ...m, attachments } : m))
+          );
+          patchMessage(aiMsg.id, { reading: false });
+        }
+
+        let searchContext: string | undefined;
         if (web && tavilyKey) {
           patchMessage(aiMsg.id, { searching: true });
           const results = await search(tavilyKey, text, 5, controller.signal);
-          systemPrompt = formatResults(text, results);
+          searchContext = formatResults(text, results);
           patchMessage(aiMsg.id, { searching: false });
         }
+
+        // 合并文件上下文与搜索上下文
+        const systemPrompt =
+          [fileContext, searchContext].filter(Boolean).join('\n\n') ||
+          undefined;
 
         const apiMessages = buildApiMessages(
           [...messages, userMsg],

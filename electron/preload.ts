@@ -20,4 +20,12 @@ contextBridge.exposeInMainWorld('api', {
     keepRecent: number
   ): Promise<boolean> =>
     ipcRenderer.invoke('config:setCompact', compactThreshold, keepRecent),
+  readFile: (
+    filePath: string
+  ): Promise<{
+    path: string;
+    ok: boolean;
+    content: string;
+    error: string;
+  }> => ipcRenderer.invoke('file:read', filePath),
 });

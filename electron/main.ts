@@ -123,6 +123,41 @@ ipcMain.handle('conv:saveAll', (_event, list: unknown) => {
   return true;
 });
 
+// IPC：读取指定路径的文本文件内容
+const MAX_FILE_BYTES = 1024 * 1024; // 1MB 上限
+const TEXT_EXTS = new Set([
+  '.txt', '.md', '.markdown', '.json', '.js', '.ts', '.tsx', '.jsx',
+  '.py', '.java', '.go', '.rs', '.c', '.cpp', '.h', '.cs', '.rb', '.php',
+  '.html', '.css', '.scss', '.xml', '.yaml', '.yml', '.toml', '.ini',
+  '.csv', '.log', '.sh', '.sql', '.vue', '.svelte',
+]);
+
+ipcMain.handle('file:read', (_event, filePath: string) => {
+  const result = { path: filePath, ok: false, content: '', error: '' };
+  try {
+    const ext = path.extname(filePath).toLowerCase();
+    if (!TEXT_EXTS.has(ext)) {
+      result.error = '不支持的文件类型（仅支持文本文件）';
+      return result;
+    }
+    const stat = fs.statSync(filePath);
+    if (!stat.isFile()) {
+      result.error = '不是文件';
+      return result;
+    }
+    let content = fs.readFileSync(filePath, 'utf-8');
+    if (Buffer.byteLength(content, 'utf-8') > MAX_FILE_BYTES) {
+      content =
+        content.slice(0, MAX_FILE_BYTES) + '\n…（文件过大，已截断）';
+    }
+    result.ok = true;
+    result.content = content;
+  } catch (e) {
+    result.error = (e as Error).message;
+  }
+  return result;
+});
+
 app.whenReady().then(() => {
   createWindow();
   app.on('activate', () => {

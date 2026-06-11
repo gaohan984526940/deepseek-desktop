@@ -2,6 +2,21 @@ export type Model = 'deepseek-v4-flash' | 'deepseek-v4-pro';
 
 export type Role = 'user' | 'assistant';
 
+// 主进程读文件返回结果
+export interface FileReadResult {
+  path: string;
+  ok: boolean;
+  content: string;
+  error: string;
+}
+
+// 消息中读取的文件（用于界面标签展示）
+export interface FileAttachment {
+  path: string;
+  name: string;
+  ok: boolean;
+}
+
 export interface ChatMessage {
   id: string;
   role: Role;
@@ -11,6 +26,8 @@ export interface ChatMessage {
   done?: boolean; // 流式是否结束
   searching?: boolean; // 联网搜索中
   compacting?: boolean; // 压缩历史中
+  reading?: boolean; // 读取文件中
+  attachments?: FileAttachment[]; // 本条消息读取的文件
 }
 
 // 发给 API 的精简消息（含联网时注入的 system 角色）
@@ -37,6 +54,7 @@ declare global {
         compactThreshold: number,
         keepRecent: number
       ) => Promise<boolean>;
+      readFile: (filePath: string) => Promise<FileReadResult>;
     };
   }
 }

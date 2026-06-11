@@ -35,7 +35,8 @@
       "Bash(npx electron-builder *)",
       "Bash(taskkill //F //IM electron.exe)",
       "Bash(taskkill //F //IM \"DeepSeek Desktop.exe\")",
-      "Bash(rm -rf dist/win-unpacked)"
+      "Bash(rm -rf dist/win-unpacked)",
+      "Bash(node -p \"Object.keys\\(require\\('./package.json'\\).scripts\\).join\\(', '\\)\")"
     ]
   },
   "enabledMcpjsonServers": [

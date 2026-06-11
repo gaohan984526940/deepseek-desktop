@@ -32,7 +32,25 @@ export default function Message({ message }: Props) {
           </div>
         )}
 
-        {message.compacting ? (
+        {message.attachments && message.attachments.length > 0 && (
+          <div className="attachments">
+            {message.attachments.map((a) => (
+              <span
+                key={a.path}
+                className={`attachment-tag ${a.ok ? '' : 'failed'}`}
+                title={a.path}
+              >
+                📄 {a.ok ? '已读取' : '读取失败'} {a.name}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {message.reading ? (
+          <div className="searching-hint">
+            <span className="spinner" /> 正在读取文件…
+          </div>
+        ) : message.compacting ? (
           <div className="searching-hint">
             <span className="spinner" /> 正在压缩较早的对话…
           </div>
