@@ -5,4 +5,8 @@ contextBridge.exposeInMainWorld('api', {
   getApiKey: (): Promise<string> => ipcRenderer.invoke('config:getApiKey'),
   setApiKey: (apiKey: string): Promise<boolean> =>
     ipcRenderer.invoke('config:setApiKey', apiKey),
+  getTavilyApiKey: (): Promise<string> =>
+    ipcRenderer.invoke('config:getTavilyApiKey'),
+  setTavilyApiKey: (key: string): Promise<boolean> =>
+    ipcRenderer.invoke('config:setTavilyApiKey', key),
 });

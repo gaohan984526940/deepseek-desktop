@@ -9,11 +9,12 @@ export interface ChatMessage {
   reasoning?: string; // 思考过程（仅 assistant，深度思考时）
   error?: string; // 出错时的友好提示
   done?: boolean; // 流式是否结束
+  searching?: boolean; // 联网搜索中
 }
 
-// 发给 API 的精简消息
+// 发给 API 的精简消息（含联网时注入的 system 角色）
 export interface ApiMessage {
-  role: Role;
+  role: Role | 'system';
   content: string;
 }
 
@@ -23,6 +24,8 @@ declare global {
     api: {
       getApiKey: () => Promise<string>;
       setApiKey: (apiKey: string) => Promise<boolean>;
+      getTavilyApiKey: () => Promise<string>;
+      setTavilyApiKey: (key: string) => Promise<boolean>;
     };
   }
 }

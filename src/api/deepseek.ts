@@ -12,6 +12,7 @@ export interface ChatRequest {
   model: Model;
   messages: ApiMessage[];
   thinking: boolean;
+  systemPrompt?: string; // 联网时注入的搜索上下文
   signal?: AbortSignal;
 }
 
@@ -82,9 +83,14 @@ export async function streamChat(
   req: ChatRequest,
   onChunk: (chunk: StreamChunk) => void
 ): Promise<void> {
+  // 联网时把搜索上下文作为 system 消息前置
+  const messages: ApiMessage[] = req.systemPrompt
+    ? [{ role: 'system', content: req.systemPrompt }, ...req.messages]
+    : req.messages;
+
   const body: Record<string, unknown> = {
     model: req.model,
-    messages: req.messages,
+    messages,
     stream: true,
   };
   if (req.thinking) {

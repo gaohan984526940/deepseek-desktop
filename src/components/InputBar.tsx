@@ -9,6 +9,8 @@ interface Props {
   onModelChange: (m: Model) => void;
   thinking: boolean;
   onThinkingChange: (v: boolean) => void;
+  web: boolean;
+  onWebChange: (v: boolean) => void;
 }
 
 export default function InputBar({
@@ -19,6 +21,8 @@ export default function InputBar({
   onModelChange,
   thinking,
   onThinkingChange,
+  web,
+  onWebChange,
 }: Props) {
   const [text, setText] = useState('');
 
@@ -61,7 +65,11 @@ export default function InputBar({
               深度思考
             </button>
 
-            <button className="pill pill-disabled" disabled title="暂不支持">
+            <button
+              className={`pill ${web ? 'pill-active' : ''}`}
+              onClick={() => onWebChange(!web)}
+              title="联网搜索"
+            >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <circle cx="12" cy="12" r="9" />
                 <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />

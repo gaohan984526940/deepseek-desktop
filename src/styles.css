@@ -331,6 +331,29 @@ body {
   color: var(--error);
 }
 
+/* 联网搜索中 */
+.searching-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 14px;
+  padding: 4px 0;
+}
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* 已深度思考折叠 */
 .reasoning {
   margin-bottom: 14px;

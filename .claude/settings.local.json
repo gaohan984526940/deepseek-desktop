@@ -18,7 +18,12 @@
       "mcp__playwright__browser_snapshot",
       "mcp__playwright__browser_take_screenshot",
       "Bash(rm -f app-preview.png deepseek-landing.png)",
-      "Bash(rm -rf .playwright-mcp)"
+      "Bash(rm -rf .playwright-mcp)",
+      "WebFetch(domain:help.aliyun.com)",
+      "mcp__web-search-prime__web_search_prime",
+      "WebFetch(domain:docs.tavily.com)",
+      "mcp__playwright__browser_click",
+      "Bash(rm -f settings-preview.png)"
     ]
   },
   "enabledMcpjsonServers": [

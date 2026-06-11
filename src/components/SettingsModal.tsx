@@ -2,12 +2,19 @@ import { useState } from 'react';
 
 interface Props {
   apiKey: string;
-  onSave: (key: string) => void;
+  tavilyKey: string;
+  onSave: (deepseek: string, tavily: string) => void;
   onClose: () => void;
 }
 
-export default function SettingsModal({ apiKey, onSave, onClose }: Props) {
-  const [value, setValue] = useState(apiKey);
+export default function SettingsModal({
+  apiKey,
+  tavilyKey,
+  onSave,
+  onClose,
+}: Props) {
+  const [ds, setDs] = useState(apiKey);
+  const [tv, setTv] = useState(tavilyKey);
   const [show, setShow] = useState(false);
 
   return (
@@ -20,9 +27,9 @@ export default function SettingsModal({ apiKey, onSave, onClose }: Props) {
           <input
             className="key-input"
             type={show ? 'text' : 'password'}
-            value={value}
+            value={ds}
             placeholder="sk-..."
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => setDs(e.target.value)}
             autoFocus
           />
           <button className="toggle-show" onClick={() => setShow((v) => !v)}>
@@ -30,14 +37,33 @@ export default function SettingsModal({ apiKey, onSave, onClose }: Props) {
           </button>
         </div>
         <p className="field-hint">
-          在 platform.deepseek.com 获取。仅保存在本机。
+          在 platform.deepseek.com 获取，用于聊天。仅保存在本机。
+        </p>
+
+        <label className="field-label" style={{ marginTop: 18 }}>
+          Tavily API Key（联网搜索，选填）
+        </label>
+        <div className="key-row">
+          <input
+            className="key-input"
+            type={show ? 'text' : 'password'}
+            value={tv}
+            placeholder="tvly-..."
+            onChange={(e) => setTv(e.target.value)}
+          />
+        </div>
+        <p className="field-hint">
+          在 tavily.com 注册可获取，有免费额度。填写后才能开启「联网搜索」。
         </p>
 
         <div className="modal-actions">
           <button className="btn-secondary" onClick={onClose}>
             取消
           </button>
-          <button className="btn-primary" onClick={() => onSave(value.trim())}>
+          <button
+            className="btn-primary"
+            onClick={() => onSave(ds.trim(), tv.trim())}
+          >
             保存
           </button>
         </div>

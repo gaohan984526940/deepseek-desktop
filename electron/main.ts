@@ -9,17 +9,26 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const configDir = path.join(app.getPath('userData'));
 const configPath = path.join(configDir, 'config.json');
 
-function readConfig(): { apiKey: string } {
+interface Config {
+  apiKey: string;
+  tavilyApiKey: string;
+}
+
+function readConfig(): Config {
   try {
     const raw = fs.readFileSync(configPath, 'utf-8');
     const parsed = JSON.parse(raw);
-    return { apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '' };
+    return {
+      apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
+      tavilyApiKey:
+        typeof parsed.tavilyApiKey === 'string' ? parsed.tavilyApiKey : '',
+    };
   } catch {
-    return { apiKey: '' };
+    return { apiKey: '', tavilyApiKey: '' };
   }
 }
 
-function writeConfig(config: { apiKey: string }): void {
+function writeConfig(config: Config): void {
   fs.mkdirSync(configDir, { recursive: true });
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf-8');
 }
@@ -48,10 +57,15 @@ function createWindow(): void {
   }
 }
 
-// IPC：读写 API Key
+// IPC：读写 DeepSeek / Tavily API Key（各自保存，互不覆盖）
 ipcMain.handle('config:getApiKey', () => readConfig().apiKey);
 ipcMain.handle('config:setApiKey', (_event, apiKey: string) => {
-  writeConfig({ apiKey: String(apiKey ?? '') });
+  writeConfig({ ...readConfig(), apiKey: String(apiKey ?? '') });
+  return true;
+});
+ipcMain.handle('config:getTavilyApiKey', () => readConfig().tavilyApiKey);
+ipcMain.handle('config:setTavilyApiKey', (_event, key: string) => {
+  writeConfig({ ...readConfig(), tavilyApiKey: String(key ?? '') });
   return true;
 });
 

@@ -32,7 +32,11 @@ export default function Message({ message }: Props) {
           </div>
         )}
 
-        {message.error ? (
+        {message.searching ? (
+          <div className="searching-hint">
+            <span className="spinner" /> 正在联网搜索…
+          </div>
+        ) : message.error ? (
           <div className="message-error">⚠ {message.error}</div>
         ) : isEmpty ? (
           <div className="typing">
