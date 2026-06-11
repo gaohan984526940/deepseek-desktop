@@ -1,0 +1,112 @@
+# DeepSeek Desktop
+
+一个极简的 DeepSeek 桌面聊天客户端，基于 Electron + React + TypeScript。
+
+## 功能
+
+- **流式聊天**：打字机效果，Enter 发送 / Shift+Enter 换行，发送中可中途停止
+- **模型切换**：`deepseek-v4-flash`（默认）/ `deepseek-v4-pro`
+- **深度思考**：开启后回答前带可折叠的「思考过程」
+- **联网搜索**：接入 Tavily，先搜索实时信息再由 DeepSeek 基于结果回答（需配 Tavily Key）
+- **多会话**：左侧会话列表，可切换、删除、重命名；自动保存到本地，重开应用仍在
+- **上下文自动压缩**：长对话超阈值时，较早内容自动总结为摘要，保证不超限、不变慢
+- **深浅色**：跟随系统自动切换（仿 DeepSeek 官网风格）
+
+## 界面
+
+```
+┌──────────┬──────────────────────────────┐
+│ 新对话    │   用户消息（右，浅灰气泡）      │
+│          │   AI 回复（左，无气泡平铺）     │
+│ 会话列表  │     ▸ 已深度思考               │
+│          ├──────────────────────────────┤
+│ 设置      │  [深度思考][联网] [模型] ↑    │
+└──────────┴──────────────────────────────┘
+```
+
+## 快速开始
+
+```bash
+npm install        # 安装依赖
+npm run dev        # 开发模式（自动开窗口、热更新）
+```
+
+首次使用：点左下角 **⚙ 设置** → 填入 DeepSeek API Key（在 platform.deepseek.com 获取）→ 保存即可聊天。
+
+## 配置项（设置弹窗）
+
+| 配置 | 说明 | 默认 / 范围 |
+|------|------|------------|
+| **DeepSeek API Key** | 聊天用，必填 | `sk-...` |
+| **Tavily API Key** | 联网搜索用，选填 | `tvly-...`（tavily.com 注册，有免费额度） |
+| **压缩阈值** | 超过多少条消息触发压缩 | 默认 20，范围 4~100 |
+| **保留最近条数** | 压缩时保留多少条原文不动 | 默认 6，范围 1~50，须小于阈值 |
+
+所有配置存在本机：`%APPDATA%/deepseek-desktop/config.json`。
+
+## 上下文压缩机制
+
+对话累积超过「压缩阈值」时，发送下一条前会自动：
+
+1. 把较早的消息（保留最近 N 条）发给 V4-Flash 总结成摘要
+2. 之后发给 API 的是「摘要 + 最近 N 条原文」，规模固定，长对话也不超限
+3. 界面仍保留全部消息，压缩点显示「⊙ 以上对话已压缩为摘要」分隔
+4. 摘要持久化，切换会话 / 重开应用都保留
+
+## 打包
+
+```bash
+npm run build      # 打 Windows 安装包（.exe）+ 免安装版（win-unpacked）
+```
+
+> 国内网络若卡在下载打包工具，先设镜像：
+> ```bash
+> export ELECTRON_BUILDER_BINARIES_MIRROR="https://npmmirror.com/mirrors/electron-builder-binaries/"
+> ```
+>
+> **macOS 安装包（.dmg）必须在 Mac 上构建**（苹果限制），无法在 Windows 上生成。
+
+产物位置：
+- 安装包：`dist/DeepSeek Desktop Setup x.y.z.exe`
+- 免安装版：`dist/win-unpacked/`（双击 `DeepSeek Desktop.exe` 直接运行）
+
+## 测试
+
+```bash
+npm test           # 运行单元测试
+```
+
+覆盖核心纯逻辑：SSE 流式解析、Tavily 结果格式化、会话增删改查、压缩判断与消息组装。
+
+## 项目结构
+
+```
+electron/
+├── main.ts            主进程：窗口、IPC、本地存储（config / conversations）
+└── preload.ts         安全桥接 window.api
+
+src/
+├── App.tsx            顶层状态与业务流程编排
+├── types.ts           类型定义
+├── conversations.ts   会话模型与增删改查（纯函数）
+├── api/
+│   ├── deepseek.ts    流式聊天 + SSE 解析
+│   ├── tavily.ts      联网搜索封装
+│   └── summarize.ts   上下文压缩逻辑
+└── components/
+    ├── Sidebar.tsx        侧边栏 / 会话列表
+    ├── MessageList.tsx    消息列表 / 压缩分隔
+    ├── Message.tsx        单条消息渲染
+    ├── InputBar.tsx       输入区 / 工具按钮
+    └── SettingsModal.tsx  设置弹窗
+```
+
+## 技术栈
+
+Electron · React 18 · TypeScript · Vite · Vitest
+
+## 说明
+
+- 联网搜索采用「单次先搜后答」，不使用多轮 function calling，省 token、稳定
+- 仅支持 DeepSeek 官方 API（OpenAI 兼容格式，`https://api.deepseek.com`）
+- API Key 本地明文存储，单机自用场景；不做加密
