@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -23,6 +23,9 @@ function writeConfig(config: { apiKey: string }): void {
   fs.mkdirSync(configDir, { recursive: true });
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf-8');
 }
+
+// 去掉默认菜单栏（File / Edit / View …）
+Menu.setApplicationMenu(null);
 
 function createWindow(): void {
   const win = new BrowserWindow({
