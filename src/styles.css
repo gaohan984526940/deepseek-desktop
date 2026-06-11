@@ -150,10 +150,51 @@ body {
   color: var(--text-soft);
   flex-shrink: 0;
 }
-.conv-item span {
+.conv-title {
+  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.conv-rename-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  padding: 3px 6px;
+  outline: none;
+}
+.conv-actions {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.conv-item:hover .conv-actions {
+  display: flex;
+}
+.conv-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.conv-action svg {
+  width: 14px;
+  height: 14px;
+}
+.conv-action:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--text);
 }
 
 .sidebar-settings {

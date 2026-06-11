@@ -8,6 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // 配置文件：%APPDATA%/deepseek-desktop/config.json
 const configDir = path.join(app.getPath('userData'));
 const configPath = path.join(configDir, 'config.json');
+const conversationsPath = path.join(configDir, 'conversations.json');
 
 interface Config {
   apiKey: string;
@@ -66,6 +67,26 @@ ipcMain.handle('config:setApiKey', (_event, apiKey: string) => {
 ipcMain.handle('config:getTavilyApiKey', () => readConfig().tavilyApiKey);
 ipcMain.handle('config:setTavilyApiKey', (_event, key: string) => {
   writeConfig({ ...readConfig(), tavilyApiKey: String(key ?? '') });
+  return true;
+});
+
+// IPC：读写会话列表（整存整取，渲染进程负责增删改）
+ipcMain.handle('conv:getAll', () => {
+  try {
+    const raw = fs.readFileSync(conversationsPath, 'utf-8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+});
+ipcMain.handle('conv:saveAll', (_event, list: unknown) => {
+  fs.mkdirSync(configDir, { recursive: true });
+  fs.writeFileSync(
+    conversationsPath,
+    JSON.stringify(Array.isArray(list) ? list : [], null, 2),
+    'utf-8'
+  );
   return true;
 });
 

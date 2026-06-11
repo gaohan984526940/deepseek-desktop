@@ -9,4 +9,8 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.invoke('config:getTavilyApiKey'),
   setTavilyApiKey: (key: string): Promise<boolean> =>
     ipcRenderer.invoke('config:setTavilyApiKey', key),
+  getConversations: (): Promise<unknown[]> =>
+    ipcRenderer.invoke('conv:getAll'),
+  saveConversations: (list: unknown[]): Promise<boolean> =>
+    ipcRenderer.invoke('conv:saveAll', list),
 });

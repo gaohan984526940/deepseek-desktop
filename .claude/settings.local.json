@@ -23,7 +23,8 @@
       "mcp__web-search-prime__web_search_prime",
       "WebFetch(domain:docs.tavily.com)",
       "mcp__playwright__browser_click",
-      "Bash(rm -f settings-preview.png)"
+      "Bash(rm -f settings-preview.png)",
+      "Bash(rm -f multi-conv.png)"
     ]
   },
   "enabledMcpjsonServers": [

@@ -26,6 +26,8 @@ declare global {
       setApiKey: (apiKey: string) => Promise<boolean>;
       getTavilyApiKey: () => Promise<string>;
       setTavilyApiKey: (key: string) => Promise<boolean>;
+      getConversations: () => Promise<unknown[]>;
+      saveConversations: (list: unknown[]) => Promise<boolean>;
     };
   }
 }

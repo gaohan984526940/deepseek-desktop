@@ -1,14 +1,37 @@
+import { useState } from 'react';
+import type { Conversation } from '../conversations';
+
 interface Props {
+  conversations: Conversation[];
+  activeId: string;
+  onSelect: (id: string) => void;
   onNewChat: () => void;
+  onDelete: (id: string) => void;
+  onRename: (id: string, title: string) => void;
   onOpenSettings: () => void;
-  hasMessages: boolean;
 }
 
 export default function Sidebar({
+  conversations,
+  activeId,
+  onSelect,
   onNewChat,
+  onDelete,
+  onRename,
   onOpenSettings,
-  hasMessages,
 }: Props) {
+  const [editingId, setEditingId] = useState<string>('');
+  const [draft, setDraft] = useState('');
+
+  const startRename = (c: Conversation) => {
+    setEditingId(c.id);
+    setDraft(c.title);
+  };
+  const commitRename = () => {
+    if (editingId) onRename(editingId, draft);
+    setEditingId('');
+  };
+
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
@@ -26,15 +49,65 @@ export default function Sidebar({
       </button>
 
       <div className="conv-list">
-        {hasMessages ? (
-          <div className="conv-item active">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
-            <span>当前对话</span>
-          </div>
-        ) : (
+        {conversations.length === 0 ? (
           <p className="conv-empty">暂无对话记录</p>
+        ) : (
+          conversations.map((c) => (
+            <div
+              key={c.id}
+              className={`conv-item ${c.id === activeId ? 'active' : ''}`}
+              onClick={() => onSelect(c.id)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              {editingId === c.id ? (
+                <input
+                  className="conv-rename-input"
+                  value={draft}
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onBlur={commitRename}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitRename();
+                    if (e.key === 'Escape') setEditingId('');
+                  }}
+                />
+              ) : (
+                <span className="conv-title">{c.title}</span>
+              )}
+
+              {editingId !== c.id && (
+                <div className="conv-actions">
+                  <button
+                    className="conv-action"
+                    title="重命名"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      startRename(c);
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                    </svg>
+                  </button>
+                  <button
+                    className="conv-action"
+                    title="删除"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDelete(c.id);
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                    </svg>
+                  </button>
+                </div>
+              )}
+            </div>
+          ))
         )}
       </div>
 
