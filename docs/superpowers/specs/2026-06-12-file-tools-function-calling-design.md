@@ -31,15 +31,35 @@ DeepSeek（继续）     收到 tool result，继续推理，可能再调工具�
 
 ## 工具定义
 
-提供三个工具，作为 `tools` 参数随请求发送：
+提供以下工具，作为 `tools` 参数随请求发送：
 
 | 工具 | 参数 | 只读 | 说明 |
 |------|------|------|------|
 | `read_file` | `path: string` | 是 | 读工作目录内文本文件 |
 | `list_dir` | `path: string`（默认 "."） | 是 | 列目录内文件/子目录 |
-| `write_file` | `path: string, content: string` | 否 | 写入/创建文件（覆盖） |
+| `glob` | `pattern: string` | 是 | 按通配模式找文件（如 `**/*.md`） |
+| `grep` | `pattern: string, path?: string` | 是 | 在文件内容中搜索 |
+| `write_file` | `path: string, content: string` | 否 | 写入/创建文件（整体覆盖） |
+| `edit_file` | `path, old_string, new_string` | 否 | 精确字符串替换（只改该改的几行） |
 
-所有 `path` 均为**相对工作目录**的路径。工具的 JSON Schema 在 `src/api/tools.ts` 中定义为常量。
+所有 `path`/`pattern` 均为**相对工作目录**解析。工具的 JSON Schema 在 `src/api/tools.ts` 中定义为常量。
+
+### 为什么 edit_file 优于 write_file（借鉴 Claude Code）
+
+改文件的主力应是 `edit_file`（精确替换 old→new），而非 `write_file`（整体重写）。原因：
+
+- 让 AI 整体重写大文件，既慢、又费 token、还极易把没动的部分改坏
+- 精确替换只动目标几行，更安全、可预期、省 token
+
+`write_file` 保留用于**新建文件**或小文件整体生成；修改已有文件优先 `edit_file`。
+
+### 关键约束：编辑前必须先读（借鉴 Claude Code）
+
+`edit_file` / `write_file`（覆盖已存在文件）执行前，要求该文件**在本会话内已被 read_file 读过**。防止 AI **盲改**——没看过内容就覆盖，极易出错。执行层维护"本会话已读文件集合"，未读过的编辑请求直接拒绝并回传 AI「请先读取该文件」。
+
+### grep / glob 的价值
+
+加入只读的 `glob`（找文件）和 `grep`（搜内容），让 AI 能**自主探索**工作目录，而不必让用户逐个指路径。两者均为只读，直接放行不需确认。
 
 示例（write_file）：
 
@@ -112,22 +132,37 @@ function resolveInSandbox(workDir: string, userPath: string): string {
 
 沙盒是隔离的根本。**没有沙盒，function calling 等于把整机读写权交给模型。** 这块要写完整单元测试覆盖各种越界路径。
 
+### 越界策略：拒绝 vs 需确认（借鉴 Claude Code）
+
+本设计默认**越界一律拒绝**（最严，最简单）。Claude Code 采用更灵活的"越界**需额外用户确认**"——允许在用户明确批准下访问工作目录外的路径。
+
+权衡：
+- **一律拒绝**：实现简单、最安全，但 AI 完全无法触碰目录外文件（即便用户想让它读）
+- **越界需确认**：更灵活，但要把"越界"也接入权限弹窗流程，复杂度上升
+
+建议第一版用**一律拒绝**，确有需求再升级为"越界需确认"。
+
 ## 权限确认
 
 路径合法仍不够，**写操作执行前弹窗让用户确认**。最后一道防线（防模型抽风、防 prompt 注入诱导写文件）。
 
 | 操作 | 确认 |
 |------|------|
-| `read_file` / `list_dir`（只读） | 不弹，直接放行 |
-| `write_file`（写） | 必须弹窗确认 |
+| `read_file` / `list_dir` / `glob` / `grep`（只读） | 不弹，直接放行 |
+| `write_file` / `edit_file`（写） | 必须弹窗确认 |
 
-弹窗展示 AI 具体意图：目标路径 + 内容预览（前若干行）。三个选项：
+弹窗展示 AI 具体意图：
+- `write_file`：目标路径 + 内容预览（前若干行）
+- `edit_file`：目标路径 + 替换 diff（old → new）
+
+授权粒度（借鉴 Claude Code，比"本次/本会话"更细）：
 
 - **允许本次** — 只放行当前这一个调用
-- **允许本会话** — 记住，本会话后续同类写操作不再问
+- **允许此文件** — 记住该路径，本会话后续对**同一文件**的写不再问
+- **允许本会话所有写** — 本会话全部写操作放行
 - **拒绝** — 把"用户拒绝"作为 tool result 回传 AI
 
-实现：主进程执行写操作前，通过 IPC 通知渲染进程弹模态框，等用户选择的 Promise resolve 后再继续。会话级授权状态存在内存（不持久化，关应用即失效）。
+实现：主进程执行写操作前，通过 IPC 通知渲染进程弹模态框，等用户选择的 Promise resolve 后再继续。授权状态存在内存（**不持久化**，关应用即失效），按"路径级 / 会话级"两层记忆。
 
 ## 工作目录
 
@@ -146,9 +181,11 @@ function resolveInSandbox(workDir: string, userPath: string): string {
 ## 模块划分与改动范围
 
 新增：
-- `src/api/tools.ts` — 三个工具的 JSON Schema 定义（常量）
+- `src/api/tools.ts` — 全部工具的 JSON Schema 定义（常量）
 - `electron/sandbox.ts` — `resolveInSandbox` 路径校验（纯函数，重点测试对象）
-- `electron/fileTools.ts` — read/write/list 的主进程实现，调用 sandbox
+- `electron/fileTools.ts` — read/write/edit/list/glob/grep 的主进程实现，调用 sandbox
+- `src/permissions.ts` — 授权状态机（路径级 / 会话级，纯函数，可测）
+- `src/sessionFiles.ts` — 本会话已读文件集合（支撑"编辑前必须先读"约束）
 
 改动：
 - `src/api/deepseek.ts` — 支持传 `tools`，实现工具调用循环（非流式轮 + 流式最终轮）
@@ -173,7 +210,9 @@ function resolveInSandbox(workDir: string, userPath: string): string {
 - `electron/sandbox.ts`：各类越界路径（`..`、绝对路径、symlink）必须拒绝；合法相对路径放行 — **覆盖率要求最高**
 - 工具循环：模拟 tool_calls 响应，断言正确组装 `role:"tool"` 消息、轮数上限生效、拒绝路径正确回传
 - 工具 Schema 定义快照测试
-- 权限授权状态机（本次/本会话/拒绝）逻辑测试
+- `src/permissions.ts`：授权状态机（本次/此文件/本会话/拒绝）逻辑测试
+- `src/sessionFiles.ts`：未读过的文件触发 edit/覆盖 → 必须拒绝；已读过 → 放行
+- `edit_file` 替换逻辑：old_string 唯一匹配则替换、不存在/多处匹配的处理
 
 ## 安全注意事项（必读）
 
