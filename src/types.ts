@@ -1,0 +1,28 @@
+export type Model = 'deepseek-v4-flash' | 'deepseek-v4-pro';
+
+export type Role = 'user' | 'assistant';
+
+export interface ChatMessage {
+  id: string;
+  role: Role;
+  content: string;
+  reasoning?: string; // 思考过程（仅 assistant，深度思考时）
+  error?: string; // 出错时的友好提示
+  done?: boolean; // 流式是否结束
+}
+
+// 发给 API 的精简消息
+export interface ApiMessage {
+  role: Role;
+  content: string;
+}
+
+// preload 暴露的接口
+declare global {
+  interface Window {
+    api: {
+      getApiKey: () => Promise<string>;
+      setApiKey: (apiKey: string) => Promise<boolean>;
+    };
+  }
+}

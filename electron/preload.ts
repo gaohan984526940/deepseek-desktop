@@ -1,0 +1,8 @@
+import { contextBridge, ipcRenderer } from 'electron';
+
+// 仅向渲染进程暴露读写 API Key 的能力，不暴露文件系统
+contextBridge.exposeInMainWorld('api', {
+  getApiKey: (): Promise<string> => ipcRenderer.invoke('config:getApiKey'),
+  setApiKey: (apiKey: string): Promise<boolean> =>
+    ipcRenderer.invoke('config:setApiKey', apiKey),
+});
