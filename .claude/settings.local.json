@@ -11,7 +11,9 @@
       "Bash(npm install *)",
       "Bash(npx vitest *)",
       "Bash(timeout 25 npx electron .)",
-      "Bash(echo \"EXIT: $?\")"
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(npm run *)",
+      "Bash(tasklist)"
     ]
   },
   "enabledMcpjsonServers": [

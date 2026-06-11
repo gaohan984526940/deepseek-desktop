@@ -35,16 +35,25 @@ export default function InputBar({ onSend, onStop, sending }: Props) {
         onKeyDown={onKeyDown}
       />
       {sending ? (
-        <button className="send-btn stop" onClick={onStop}>
-          停止
+        <button
+          className="send-btn stop"
+          onClick={onStop}
+          title="停止"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <rect x="7" y="7" width="10" height="10" rx="2" />
+          </svg>
         </button>
       ) : (
         <button
           className="send-btn"
           onClick={submit}
           disabled={!text.trim()}
+          title="发送"
         >
-          发送
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 19V5M5 12l7-7 7 7" />
+          </svg>
         </button>
       )}
     </div>

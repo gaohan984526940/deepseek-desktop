@@ -37,6 +37,7 @@ export default function TopBar({
             disabled={disabled}
             onChange={(e) => onThinkingChange(e.target.checked)}
           />
+          <span className="toggle-track" />
           <span>深度思考</span>
         </label>
       </div>
