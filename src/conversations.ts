@@ -6,6 +6,8 @@ export interface Conversation {
   messages: ChatMessage[];
   createdAt: number;
   updatedAt: number;
+  summary?: string; // 压缩后的历史摘要
+  compactedUpToId?: string; // 摘要已覆盖到（含）的最后一条消息 id
 }
 
 const MAX_TITLE_LEN = 20;

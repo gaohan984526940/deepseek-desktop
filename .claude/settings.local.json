@@ -24,7 +24,18 @@
       "WebFetch(domain:docs.tavily.com)",
       "mcp__playwright__browser_click",
       "Bash(rm -f settings-preview.png)",
-      "Bash(rm -f multi-conv.png)"
+      "Bash(rm -f multi-conv.png)",
+      "Bash(ls build/)",
+      "Bash(ls *.ico *.png)",
+      "Bash(node -p \"require\\('./node_modules/electron/package.json'\\).version\")",
+      "Bash(ls release/)",
+      "Bash(find release *)",
+      "Bash(taskkill //F //IM node.exe)",
+      "Bash(export ELECTRON_BUILDER_BINARIES_MIRROR=\"https://npmmirror.com/mirrors/electron-builder-binaries/\")",
+      "Bash(npx electron-builder *)",
+      "Bash(taskkill //F //IM electron.exe)",
+      "Bash(taskkill //F //IM \"DeepSeek Desktop.exe\")",
+      "Bash(rm -rf dist/win-unpacked)"
     ]
   },
   "enabledMcpjsonServers": [

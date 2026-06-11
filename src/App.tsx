@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ChatMessage, Model, ApiMessage } from './types';
+import type { ChatMessage, Model } from './types';
 import { streamChat } from './api/deepseek';
 import { search, formatResults } from './api/tavily';
+import {
+  shouldCompact,
+  messagesToCompact,
+  renderTranscript,
+  buildApiMessages,
+  summarize,
+} from './api/summarize';
 import {
   type Conversation,
   createConversation,
@@ -20,6 +27,9 @@ export default function App() {
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string>('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // 当前会话的压缩摘要（与 activeId 同步）
+  const [summary, setSummary] = useState<string | undefined>();
+  const [compactedUpToId, setCompactedUpToId] = useState<string | undefined>();
   const [model, setModel] = useState<Model>('deepseek-v4-flash');
   const [thinking, setThinking] = useState(false);
   const [web, setWeb] = useState(false);
@@ -40,6 +50,8 @@ export default function App() {
       if (recent) {
         setActiveId(recent.id);
         setMessages(recent.messages);
+        setSummary(recent.summary);
+        setCompactedUpToId(recent.compactedUpToId);
       } else {
         const fresh = createConversation();
         setActiveId(fresh.id);
@@ -54,7 +66,10 @@ export default function App() {
 
   // 把当前 messages 同步进会话列表并落盘（空会话不落盘）
   const syncActive = useCallback(
-    (msgs: ChatMessage[]) => {
+    (
+      msgs: ChatMessage[],
+      compaction?: { summary?: string; compactedUpToId?: string }
+    ) => {
       if (msgs.length === 0) return;
       setConvs((prev) => {
         const existing =
@@ -62,7 +77,14 @@ export default function App() {
             ...createConversation(),
             id: activeId || genId(),
           };
-        const updated = updateConversationMessages(existing, msgs);
+        let updated = updateConversationMessages(existing, msgs);
+        if (compaction) {
+          updated = {
+            ...updated,
+            summary: compaction.summary,
+            compactedUpToId: compaction.compactedUpToId,
+          };
+        }
         const next = upsertConversation(prev, updated);
         persist(next);
         return next;
@@ -99,6 +121,8 @@ export default function App() {
     const fresh = createConversation();
     setActiveId(fresh.id);
     setMessages([]);
+    setSummary(undefined);
+    setCompactedUpToId(undefined);
   }, [sending]);
 
   // 切换会话
@@ -110,6 +134,8 @@ export default function App() {
       if (!conv) return;
       setActiveId(id);
       setMessages(conv.messages);
+      setSummary(conv.summary);
+      setCompactedUpToId(conv.compactedUpToId);
     },
     [activeId, convs, sending]
   );
@@ -125,10 +151,14 @@ export default function App() {
           if (recent) {
             setActiveId(recent.id);
             setMessages(recent.messages);
+            setSummary(recent.summary);
+            setCompactedUpToId(recent.compactedUpToId);
           } else {
             const fresh = createConversation();
             setActiveId(fresh.id);
             setMessages([]);
+            setSummary(undefined);
+            setCompactedUpToId(undefined);
           }
         }
         return next;
@@ -184,11 +214,6 @@ export default function App() {
         done: false,
       };
 
-      const history: ApiMessage[] = [...messages, userMsg].map((m) => ({
-        role: m.role,
-        content: m.content,
-      }));
-
       const withUser = [...messages, userMsg, aiMsg];
       setMessages(withUser);
       syncActive(withUser); // 发出即落盘（生成标题）
@@ -199,8 +224,31 @@ export default function App() {
 
       // 流式累积到本地变量，结束后一次性落盘
       let acc = aiMsg;
+      // 本次发送所用的摘要状态（压缩可能更新它）
+      let curSummary = summary;
+      let curCompactedUpToId = compactedUpToId;
 
       try {
+        // 超阈值先压缩历史（含本次用户消息）
+        const historyMsgs = [...messages, userMsg];
+        if (shouldCompact(historyMsgs)) {
+          patchMessage(aiMsg.id, { compacting: true });
+          const toCompact = messagesToCompact(historyMsgs);
+          if (toCompact.length > 0) {
+            const transcript = renderTranscript(toCompact);
+            curSummary = await summarize(
+              apiKey,
+              transcript,
+              curSummary,
+              controller.signal
+            );
+            curCompactedUpToId = toCompact[toCompact.length - 1].id;
+            setSummary(curSummary);
+            setCompactedUpToId(curCompactedUpToId);
+          }
+          patchMessage(aiMsg.id, { compacting: false });
+        }
+
         let systemPrompt: string | undefined;
         if (web && tavilyKey) {
           patchMessage(aiMsg.id, { searching: true });
@@ -209,13 +257,19 @@ export default function App() {
           patchMessage(aiMsg.id, { searching: false });
         }
 
+        const apiMessages = buildApiMessages(
+          [...messages, userMsg],
+          curSummary,
+          curCompactedUpToId,
+          systemPrompt
+        );
+
         await streamChat(
           {
             apiKey,
             model,
-            messages: history,
+            messages: apiMessages,
             thinking,
-            systemPrompt,
             signal: controller.signal,
           },
           (chunk) => {
@@ -240,7 +294,11 @@ export default function App() {
       } finally {
         setMessages((prev) => {
           const final = prev.map((m) => (m.id === aiMsg.id ? acc : m));
-          syncActive(final); // 回答结束后落盘
+          // 回答结束后落盘，连同更新后的摘要
+          syncActive(final, {
+            summary: curSummary,
+            compactedUpToId: curCompactedUpToId,
+          });
           return final;
         });
         setSending(false);
@@ -255,6 +313,8 @@ export default function App() {
       model,
       thinking,
       sending,
+      summary,
+      compactedUpToId,
       patchMessage,
       syncActive,
     ]
@@ -276,7 +336,7 @@ export default function App() {
         onOpenSettings={() => setSettingsOpen(true)}
       />
       <main className="chat-area">
-        <MessageList messages={messages} />
+        <MessageList messages={messages} compactedUpToId={compactedUpToId} />
         <InputBar
           onSend={handleSend}
           onStop={handleStop}

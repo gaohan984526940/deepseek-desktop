@@ -32,7 +32,11 @@ export default function Message({ message }: Props) {
           </div>
         )}
 
-        {message.searching ? (
+        {message.compacting ? (
+          <div className="searching-hint">
+            <span className="spinner" /> 正在压缩较早的对话…
+          </div>
+        ) : message.searching ? (
           <div className="searching-hint">
             <span className="spinner" /> 正在联网搜索…
           </div>
