@@ -13,7 +13,12 @@
       "Bash(timeout 25 npx electron .)",
       "Bash(echo \"EXIT: $?\")",
       "Bash(npm run *)",
-      "Bash(tasklist)"
+      "Bash(tasklist)",
+      "mcp__playwright__browser_navigate",
+      "mcp__playwright__browser_snapshot",
+      "mcp__playwright__browser_take_screenshot",
+      "Bash(rm -f app-preview.png deepseek-landing.png)",
+      "Bash(rm -rf .playwright-mcp)"
     ]
   },
   "enabledMcpjsonServers": [

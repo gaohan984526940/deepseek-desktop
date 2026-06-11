@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatMessage, Model, ApiMessage } from './types';
 import { streamChat } from './api/deepseek';
-import TopBar from './components/TopBar';
+import Sidebar from './components/Sidebar';
 import MessageList from './components/MessageList';
 import InputBar from './components/InputBar';
 import SettingsModal from './components/SettingsModal';
@@ -19,18 +19,23 @@ export default function App() {
   const [sending, setSending] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
-  // 启动时读取已保存的 API Key
+  // 启动时读取已保存的 API Key（window.api 仅在 Electron 中存在）
   useEffect(() => {
-    window.api.getApiKey().then((key) => setApiKey(key));
+    window.api?.getApiKey().then((key) => setApiKey(key));
   }, []);
 
   const saveApiKey = useCallback(async (key: string) => {
-    await window.api.setApiKey(key);
+    await window.api?.setApiKey(key);
     setApiKey(key);
     setSettingsOpen(false);
   }, []);
 
-  // 更新某条消息（不可变）
+  // 新对话：清空当前消息（不做历史持久化）
+  const handleNewChat = useCallback(() => {
+    if (sending) abortRef.current?.abort();
+    setMessages([]);
+  }, [sending]);
+
   const patchMessage = useCallback(
     (id: string, patch: Partial<ChatMessage>) => {
       setMessages((prev) =>
@@ -62,7 +67,6 @@ export default function App() {
         done: false,
       };
 
-      // 基于已有消息构造 API 历史（含本次用户消息）
       const history: ApiMessage[] = [...messages, userMsg].map((m) => ({
         role: m.role,
         content: m.content,
@@ -120,20 +124,23 @@ export default function App() {
 
   return (
     <div className="app">
-      <TopBar
-        model={model}
-        onModelChange={setModel}
-        thinking={thinking}
-        onThinkingChange={setThinking}
+      <Sidebar
+        onNewChat={handleNewChat}
         onOpenSettings={() => setSettingsOpen(true)}
-        disabled={sending}
+        hasMessages={messages.length > 0}
       />
-      <MessageList messages={messages} />
-      <InputBar
-        onSend={handleSend}
-        onStop={handleStop}
-        sending={sending}
-      />
+      <main className="chat-area">
+        <MessageList messages={messages} />
+        <InputBar
+          onSend={handleSend}
+          onStop={handleStop}
+          sending={sending}
+          model={model}
+          onModelChange={setModel}
+          thinking={thinking}
+          onThinkingChange={setThinking}
+        />
+      </main>
       {settingsOpen && (
         <SettingsModal
           apiKey={apiKey}

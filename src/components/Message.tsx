@@ -12,21 +12,19 @@ export default function Message({ message }: Props) {
 
   const hasReasoning = !!message.reasoning && message.reasoning.length > 0;
   const isEmpty =
-    !isUser &&
-    !message.error &&
-    message.content === '' &&
-    !hasReasoning;
+    !isUser && !message.error && message.content === '' && !hasReasoning;
 
+  // 用户消息：浅灰气泡；AI 回复：无气泡平铺（仿 DeepSeek 官网）
   return (
     <div className={`message ${isUser ? 'message-user' : 'message-ai'}`}>
-      <div className="message-bubble">
+      <div className={isUser ? 'user-bubble' : 'ai-content'}>
         {hasReasoning && (
           <div className="reasoning">
             <button
               className="reasoning-toggle"
               onClick={() => setShowReasoning((v) => !v)}
             >
-              {showReasoning ? '▾' : '▸'} 思考过程
+              {showReasoning ? '▾' : '▸'} 已深度思考
             </button>
             {showReasoning && (
               <div className="reasoning-body">{message.reasoning}</div>
@@ -37,7 +35,11 @@ export default function Message({ message }: Props) {
         {message.error ? (
           <div className="message-error">⚠ {message.error}</div>
         ) : isEmpty ? (
-          <div className="typing">思考中…</div>
+          <div className="typing">
+            <span className="dot" />
+            <span className="dot" />
+            <span className="dot" />
+          </div>
         ) : isUser ? (
           <div className="message-text">{message.content}</div>
         ) : (
