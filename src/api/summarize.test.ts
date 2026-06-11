@@ -5,8 +5,8 @@ import {
   messagesToCompact,
   renderTranscript,
   buildApiMessages,
-  COMPACT_THRESHOLD,
-  KEEP_RECENT,
+  DEFAULT_COMPACT_THRESHOLD as COMPACT_THRESHOLD,
+  DEFAULT_KEEP_RECENT as KEEP_RECENT,
 } from './summarize';
 
 function mk(role: ChatMessage['role'], content: string, id = content): ChatMessage {
@@ -26,6 +26,10 @@ describe('shouldCompact', () => {
   it('超阈值才压缩', () => {
     expect(shouldCompact(many(COMPACT_THRESHOLD + 1))).toBe(true);
   });
+  it('自定义阈值生效', () => {
+    expect(shouldCompact(many(5), 4)).toBe(true);
+    expect(shouldCompact(many(4), 4)).toBe(false);
+  });
 });
 
 describe('messagesToCompact', () => {
@@ -36,6 +40,10 @@ describe('messagesToCompact', () => {
   });
   it('消息很少时不压缩任何', () => {
     expect(messagesToCompact(many(3))).toEqual([]);
+  });
+  it('自定义保留条数生效', () => {
+    const list = many(10);
+    expect(messagesToCompact(list, 3)).toHaveLength(7);
   });
 });
 

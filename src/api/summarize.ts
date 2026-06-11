@@ -2,23 +2,29 @@ import type { ChatMessage, ApiMessage } from '../types';
 
 const API_URL = 'https://api.deepseek.com/chat/completions';
 
-// 触发压缩的消息条数阈值
-export const COMPACT_THRESHOLD = 20;
-// 压缩时保留不动的最近消息条数
-export const KEEP_RECENT = 6;
+// 触发压缩的消息条数阈值（默认）
+export const DEFAULT_COMPACT_THRESHOLD = 20;
+// 压缩时保留不动的最近消息条数（默认）
+export const DEFAULT_KEEP_RECENT = 6;
 
 /** 消息数超过阈值时该压缩。纯函数。 */
-export function shouldCompact(messages: ChatMessage[]): boolean {
-  return messages.length > COMPACT_THRESHOLD;
+export function shouldCompact(
+  messages: ChatMessage[],
+  threshold: number = DEFAULT_COMPACT_THRESHOLD
+): boolean {
+  return messages.length > threshold;
 }
 
 /**
  * 把待压缩的旧消息拼成纯文本，供总结使用。
- * 取除最近 KEEP_RECENT 条之外的、已完成的消息。纯函数。
+ * 取除最近 keepRecent 条之外的、已完成的消息。纯函数。
  */
-export function messagesToCompact(messages: ChatMessage[]): ChatMessage[] {
-  if (messages.length <= KEEP_RECENT) return [];
-  return messages.slice(0, messages.length - KEEP_RECENT);
+export function messagesToCompact(
+  messages: ChatMessage[],
+  keepRecent: number = DEFAULT_KEEP_RECENT
+): ChatMessage[] {
+  if (messages.length <= keepRecent) return [];
+  return messages.slice(0, messages.length - keepRecent);
 }
 
 /** 把消息列表渲染成「角色: 内容」文本。纯函数。 */

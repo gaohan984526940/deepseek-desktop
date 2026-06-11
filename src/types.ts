@@ -29,6 +29,14 @@ declare global {
       setTavilyApiKey: (key: string) => Promise<boolean>;
       getConversations: () => Promise<unknown[]>;
       saveConversations: (list: unknown[]) => Promise<boolean>;
+      getCompact: () => Promise<{
+        compactThreshold: number;
+        keepRecent: number;
+      }>;
+      setCompact: (
+        compactThreshold: number,
+        keepRecent: number
+      ) => Promise<boolean>;
     };
   }
 }

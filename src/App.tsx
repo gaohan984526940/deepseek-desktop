@@ -35,6 +35,8 @@ export default function App() {
   const [web, setWeb] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [tavilyKey, setTavilyKey] = useState('');
+  const [compactThreshold, setCompactThreshold] = useState(20);
+  const [keepRecent, setKeepRecent] = useState(6);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -43,6 +45,10 @@ export default function App() {
   useEffect(() => {
     window.api?.getApiKey().then((key) => setApiKey(key));
     window.api?.getTavilyApiKey().then((key) => setTavilyKey(key));
+    window.api?.getCompact().then((c) => {
+      setCompactThreshold(c.compactThreshold);
+      setKeepRecent(c.keepRecent);
+    });
     window.api?.getConversations().then((list) => {
       const loaded = (list as Conversation[]) ?? [];
       setConvs(loaded);
@@ -93,12 +99,20 @@ export default function App() {
     [activeId, persist]
   );
 
-  const saveKeys = useCallback(
-    async (deepseek: string, tavily: string) => {
+  const saveSettings = useCallback(
+    async (
+      deepseek: string,
+      tavily: string,
+      threshold: number,
+      keep: number
+    ) => {
       await window.api?.setApiKey(deepseek);
       await window.api?.setTavilyApiKey(tavily);
+      await window.api?.setCompact(threshold, keep);
       setApiKey(deepseek);
       setTavilyKey(tavily);
+      setCompactThreshold(threshold);
+      setKeepRecent(keep);
       setSettingsOpen(false);
     },
     []
@@ -231,9 +245,9 @@ export default function App() {
       try {
         // 超阈值先压缩历史（含本次用户消息）
         const historyMsgs = [...messages, userMsg];
-        if (shouldCompact(historyMsgs)) {
+        if (shouldCompact(historyMsgs, compactThreshold)) {
           patchMessage(aiMsg.id, { compacting: true });
-          const toCompact = messagesToCompact(historyMsgs);
+          const toCompact = messagesToCompact(historyMsgs, keepRecent);
           if (toCompact.length > 0) {
             const transcript = renderTranscript(toCompact);
             curSummary = await summarize(
@@ -315,6 +329,8 @@ export default function App() {
       sending,
       summary,
       compactedUpToId,
+      compactThreshold,
+      keepRecent,
       patchMessage,
       syncActive,
     ]
@@ -353,7 +369,9 @@ export default function App() {
         <SettingsModal
           apiKey={apiKey}
           tavilyKey={tavilyKey}
-          onSave={saveKeys}
+          compactThreshold={compactThreshold}
+          keepRecent={keepRecent}
+          onSave={saveSettings}
           onClose={() => setSettingsOpen(false)}
         />
       )}

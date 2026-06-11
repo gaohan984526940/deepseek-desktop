@@ -13,4 +13,11 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.invoke('conv:getAll'),
   saveConversations: (list: unknown[]): Promise<boolean> =>
     ipcRenderer.invoke('conv:saveAll', list),
+  getCompact: (): Promise<{ compactThreshold: number; keepRecent: number }> =>
+    ipcRenderer.invoke('config:getCompact'),
+  setCompact: (
+    compactThreshold: number,
+    keepRecent: number
+  ): Promise<boolean> =>
+    ipcRenderer.invoke('config:setCompact', compactThreshold, keepRecent),
 });

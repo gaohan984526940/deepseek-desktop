@@ -13,7 +13,12 @@ const conversationsPath = path.join(configDir, 'conversations.json');
 interface Config {
   apiKey: string;
   tavilyApiKey: string;
+  compactThreshold: number;
+  keepRecent: number;
 }
+
+const DEFAULT_THRESHOLD = 20;
+const DEFAULT_KEEP = 6;
 
 function readConfig(): Config {
   try {
@@ -23,9 +28,22 @@ function readConfig(): Config {
       apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
       tavilyApiKey:
         typeof parsed.tavilyApiKey === 'string' ? parsed.tavilyApiKey : '',
+      compactThreshold:
+        typeof parsed.compactThreshold === 'number'
+          ? parsed.compactThreshold
+          : DEFAULT_THRESHOLD,
+      keepRecent:
+        typeof parsed.keepRecent === 'number'
+          ? parsed.keepRecent
+          : DEFAULT_KEEP,
     };
   } catch {
-    return { apiKey: '', tavilyApiKey: '' };
+    return {
+      apiKey: '',
+      tavilyApiKey: '',
+      compactThreshold: DEFAULT_THRESHOLD,
+      keepRecent: DEFAULT_KEEP,
+    };
   }
 }
 
@@ -69,6 +87,21 @@ ipcMain.handle('config:setTavilyApiKey', (_event, key: string) => {
   writeConfig({ ...readConfig(), tavilyApiKey: String(key ?? '') });
   return true;
 });
+ipcMain.handle('config:getCompact', () => {
+  const c = readConfig();
+  return { compactThreshold: c.compactThreshold, keepRecent: c.keepRecent };
+});
+ipcMain.handle(
+  'config:setCompact',
+  (_event, compactThreshold: number, keepRecent: number) => {
+    writeConfig({
+      ...readConfig(),
+      compactThreshold: Number(compactThreshold) || DEFAULT_THRESHOLD,
+      keepRecent: Number(keepRecent) || DEFAULT_KEEP,
+    });
+    return true;
+  }
+);
 
 // IPC：读写会话列表（整存整取，渲染进程负责增删改）
 ipcMain.handle('conv:getAll', () => {

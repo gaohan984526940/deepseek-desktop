@@ -3,19 +3,55 @@ import { useState } from 'react';
 interface Props {
   apiKey: string;
   tavilyKey: string;
-  onSave: (deepseek: string, tavily: string) => void;
+  compactThreshold: number;
+  keepRecent: number;
+  onSave: (
+    deepseek: string,
+    tavily: string,
+    threshold: number,
+    keep: number
+  ) => void;
   onClose: () => void;
 }
+
+const MIN_THRESHOLD = 4;
 
 export default function SettingsModal({
   apiKey,
   tavilyKey,
+  compactThreshold,
+  keepRecent,
   onSave,
   onClose,
 }: Props) {
   const [ds, setDs] = useState(apiKey);
   const [tv, setTv] = useState(tavilyKey);
   const [show, setShow] = useState(false);
+  const [threshold, setThreshold] = useState(String(compactThreshold));
+  const [keep, setKeep] = useState(String(keepRecent));
+  const [error, setError] = useState('');
+
+  const handleSave = () => {
+    let t = parseInt(threshold, 10);
+    let k = parseInt(keep, 10);
+    if (!Number.isFinite(t)) t = 20;
+    if (!Number.isFinite(k)) k = 6;
+    // 校验：阈值至少 MIN_THRESHOLD，保留条数必须小于阈值
+    if (t < MIN_THRESHOLD) {
+      setError(`压缩阈值至少为 ${MIN_THRESHOLD}`);
+      return;
+    }
+    if (k < 1) {
+      setError('保留条数至少为 1');
+      return;
+    }
+    if (k >= t) {
+      setError('保留条数必须小于压缩阈值');
+      return;
+    }
+    setError('');
+    onSave(ds.trim(), tv.trim(), t, k);
+  };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -56,14 +92,43 @@ export default function SettingsModal({
           在 tavily.com 注册可获取，有免费额度。填写后才能开启「联网搜索」。
         </p>
 
+        <label className="field-label" style={{ marginTop: 18 }}>
+          上下文压缩
+        </label>
+        <div className="compact-row">
+          <div className="compact-field">
+            <span>超过</span>
+            <input
+              className="num-input"
+              type="number"
+              min={MIN_THRESHOLD}
+              value={threshold}
+              onChange={(e) => setThreshold(e.target.value)}
+            />
+            <span>条消息时压缩</span>
+          </div>
+          <div className="compact-field">
+            <span>保留最近</span>
+            <input
+              className="num-input"
+              type="number"
+              min={1}
+              value={keep}
+              onChange={(e) => setKeep(e.target.value)}
+            />
+            <span>条不压缩</span>
+          </div>
+        </div>
+        <p className="field-hint">
+          对话超过阈值时，较早的内容会自动总结为摘要，保证长对话不超限。
+        </p>
+        {error && <p className="field-error">{error}</p>}
+
         <div className="modal-actions">
           <button className="btn-secondary" onClick={onClose}>
             取消
           </button>
-          <button
-            className="btn-primary"
-            onClick={() => onSave(ds.trim(), tv.trim())}
-          >
+          <button className="btn-primary" onClick={handleSave}>
             保存
           </button>
         </div>
