@@ -8,6 +8,11 @@
 - **模型切换**：`deepseek-v4-flash`（默认）/ `deepseek-v4-pro`
 - **深度思考**：开启后回答前带可折叠的「思考过程」
 - **联网搜索**：接入 Tavily，先搜索实时信息再由 DeepSeek 基于结果回答（需配 Tavily Key）
+- **角色预设**：内置「翻译 / 润色 / 代码助手 / 总结」等 system prompt，一键切换对话风格
+- **文件读取**：消息中带本地文件路径时自动读取内容（支持 txt/md、PDF、Word、Excel）作为上下文
+- **图片识别**：上传图片经智谱 GLM-4V-Flash（免费）转写为文字后喂给 DeepSeek（需配智谱 Key）
+- **代码高亮**：回复中的代码块语法高亮，可一键复制
+- **导出 Markdown**：会话可导出为 `.md` 文件
 - **多会话**：左侧会话列表，可切换、删除、重命名；自动保存到本地，重开应用仍在
 - **上下文自动压缩**：长对话超阈值时，较早内容自动总结为摘要，保证不超限、不变慢
 - **深浅色**：跟随系统自动切换（仿 DeepSeek 官网风格）
@@ -37,8 +42,9 @@ npm run dev        # 开发模式（自动开窗口、热更新）
 
 | 配置 | 说明 | 默认 / 范围 |
 |------|------|------------|
-| **DeepSeek API Key** | 聊天用，必填 | `sk-...` |
+| **DeepSeek API Key** | 聊天用，必填 | `sk-...`（platform.deepseek.com 获取） |
 | **Tavily API Key** | 联网搜索用，选填 | `tvly-...`（tavily.com 注册，有免费额度） |
+| **智谱 API Key** | 图片识别用，选填 | GLM-4V-Flash 免费（bigmodel.cn 注册） |
 | **压缩阈值** | 超过多少条消息触发压缩 | 默认 20，范围 4~100 |
 | **保留最近条数** | 压缩时保留多少条原文不动 | 默认 6，范围 1~50，须小于阈值 |
 
@@ -87,19 +93,27 @@ electron/
 
 src/
 ├── App.tsx            顶层状态与业务流程编排
+├── main.tsx           渲染进程入口
 ├── types.ts           类型定义
 ├── conversations.ts   会话模型与增删改查（纯函数）
+├── presets.ts         角色预设（system prompt）
 ├── api/
 │   ├── deepseek.ts    流式聊天 + SSE 解析
 │   ├── tavily.ts      联网搜索封装
-│   └── summarize.ts   上下文压缩逻辑
+│   ├── summarize.ts   上下文压缩逻辑
+│   ├── glm.ts         智谱 GLM-4V-Flash 图片识别
+│   ├── attachments.ts 本地文件路径提取与读取
+│   └── export.ts      会话导出为 Markdown
 └── components/
     ├── Sidebar.tsx        侧边栏 / 会话列表
     ├── MessageList.tsx    消息列表 / 压缩分隔
     ├── Message.tsx        单条消息渲染
+    ├── CodeBlock.tsx      代码块高亮 / 复制
     ├── InputBar.tsx       输入区 / 工具按钮
     └── SettingsModal.tsx  设置弹窗
 ```
+
+> 纯逻辑模块（`*.ts`）均配有同名 `*.test.ts` 单元测试。
 
 ## 技术栈
 

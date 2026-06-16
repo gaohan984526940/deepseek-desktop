@@ -4,6 +4,10 @@ import electron from 'vite-plugin-electron';
 import renderer from 'vite-plugin-electron-renderer';
 
 export default defineConfig({
+  server: {
+    port: 5317,
+    strictPort: true, // 端口被占用时直接报错，不自动切换
+  },
   plugins: [
     react(),
     electron([

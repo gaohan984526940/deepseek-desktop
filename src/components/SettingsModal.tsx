@@ -3,11 +3,13 @@ import { useState } from 'react';
 interface Props {
   apiKey: string;
   tavilyKey: string;
+  zhipuKey: string;
   compactThreshold: number;
   keepRecent: number;
   onSave: (
     deepseek: string,
     tavily: string,
+    zhipu: string,
     threshold: number,
     keep: number
   ) => void;
@@ -21,6 +23,7 @@ const MAX_KEEP = 50;
 export default function SettingsModal({
   apiKey,
   tavilyKey,
+  zhipuKey,
   compactThreshold,
   keepRecent,
   onSave,
@@ -28,6 +31,7 @@ export default function SettingsModal({
 }: Props) {
   const [ds, setDs] = useState(apiKey);
   const [tv, setTv] = useState(tavilyKey);
+  const [zp, setZp] = useState(zhipuKey);
   const [show, setShow] = useState(false);
   const [threshold, setThreshold] = useState(String(compactThreshold));
   const [keep, setKeep] = useState(String(keepRecent));
@@ -52,7 +56,7 @@ export default function SettingsModal({
       return;
     }
     setError('');
-    onSave(ds.trim(), tv.trim(), t, k);
+    onSave(ds.trim(), tv.trim(), zp.trim(), t, k);
   };
 
   return (
@@ -92,6 +96,22 @@ export default function SettingsModal({
         </div>
         <p className="field-hint">
           在 tavily.com 注册可获取，有免费额度。填写后才能开启「联网搜索」。
+        </p>
+
+        <label className="field-label" style={{ marginTop: 18 }}>
+          智谱 API Key（图片识别，选填）
+        </label>
+        <div className="key-row">
+          <input
+            className="key-input"
+            type={show ? 'text' : 'password'}
+            value={zp}
+            placeholder="智谱 API Key"
+            onChange={(e) => setZp(e.target.value)}
+          />
+        </div>
+        <p className="field-hint">
+          在 bigmodel.cn 注册可获取，GLM-4V-Flash 免费。填写后上传图片才能识别内容。
         </p>
 
         <label className="field-label" style={{ marginTop: 18 }}>

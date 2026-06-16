@@ -9,10 +9,22 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.invoke('config:getTavilyApiKey'),
   setTavilyApiKey: (key: string): Promise<boolean> =>
     ipcRenderer.invoke('config:setTavilyApiKey', key),
+  getZhipuApiKey: (): Promise<string> =>
+    ipcRenderer.invoke('config:getZhipuApiKey'),
+  setZhipuApiKey: (key: string): Promise<boolean> =>
+    ipcRenderer.invoke('config:setZhipuApiKey', key),
+  describeImage: (
+    apiKey: string,
+    dataUrl: string
+  ): Promise<{ ok: boolean; text: string; error: string }> =>
+    ipcRenderer.invoke('glm:describe', apiKey, dataUrl),
   getConversations: (): Promise<unknown[]> =>
     ipcRenderer.invoke('conv:getAll'),
   saveConversations: (list: unknown[]): Promise<boolean> =>
     ipcRenderer.invoke('conv:saveAll', list),
+  getPresetId: (): Promise<string> => ipcRenderer.invoke('config:getPresetId'),
+  setPresetId: (id: string): Promise<boolean> =>
+    ipcRenderer.invoke('config:setPresetId', id),
   getCompact: (): Promise<{ compactThreshold: number; keepRecent: number }> =>
     ipcRenderer.invoke('config:getCompact'),
   setCompact: (
@@ -28,4 +40,7 @@ contextBridge.exposeInMainWorld('api', {
     content: string;
     error: string;
   }> => ipcRenderer.invoke('file:read', filePath),
+  pickFiles: (): Promise<string[]> => ipcRenderer.invoke('dialog:openFiles'),
+  saveFile: (defaultName: string, content: string): Promise<boolean> =>
+    ipcRenderer.invoke('dialog:saveFile', defaultName, content),
 });

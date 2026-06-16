@@ -7,12 +7,30 @@ import {
   sortByRecent,
   upsertConversation,
   removeConversation,
+  messagesBefore,
+  filterConversations,
   type Conversation,
 } from './conversations';
 
 function msg(role: ChatMessage['role'], content: string): ChatMessage {
   return { id: Math.random().toString(), role, content, done: true };
 }
+
+describe('messagesBefore', () => {
+  const a: ChatMessage = { id: 'a', role: 'user', content: '1', done: true };
+  const b: ChatMessage = { id: 'b', role: 'assistant', content: '2', done: true };
+  const c: ChatMessage = { id: 'c', role: 'user', content: '3', done: true };
+
+  it('返回指定 id 之前的消息（不含该条）', () => {
+    expect(messagesBefore([a, b, c], 'c')).toEqual([a, b]);
+  });
+  it('第一条之前为空', () => {
+    expect(messagesBefore([a, b, c], 'a')).toEqual([]);
+  });
+  it('id 不存在时原样返回', () => {
+    expect(messagesBefore([a, b, c], 'x')).toEqual([a, b, c]);
+  });
+});
 
 describe('deriveTitle', () => {
   it('取首条用户消息', () => {
@@ -96,5 +114,50 @@ describe('removeConversation', () => {
       { id: 'b', title: 'b', messages: [], createdAt: 0, updatedAt: 0 },
     ];
     expect(removeConversation(list, 'a').map((c) => c.id)).toEqual(['b']);
+  });
+});
+
+describe('filterConversations', () => {
+  const list: Conversation[] = [
+    {
+      id: 'a',
+      title: '天气查询',
+      messages: [msg('user', '北京今天热吗'), msg('assistant', '挺热的')],
+      createdAt: 0,
+      updatedAt: 0,
+    },
+    {
+      id: 'b',
+      title: '代码问题',
+      messages: [msg('user', '怎么写 React useEffect')],
+      createdAt: 0,
+      updatedAt: 0,
+    },
+  ];
+
+  it('空关键词返回原列表', () => {
+    expect(filterConversations(list, '')).toBe(list);
+    expect(filterConversations(list, '   ')).toBe(list);
+  });
+
+  it('按标题匹配', () => {
+    expect(filterConversations(list, '天气').map((c) => c.id)).toEqual(['a']);
+  });
+
+  it('按消息正文匹配', () => {
+    expect(filterConversations(list, '北京').map((c) => c.id)).toEqual(['a']);
+    expect(filterConversations(list, 'useEffect').map((c) => c.id)).toEqual(['b']);
+  });
+
+  it('大小写不敏感', () => {
+    expect(filterConversations(list, 'REACT').map((c) => c.id)).toEqual(['b']);
+  });
+
+  it('无匹配返回空', () => {
+    expect(filterConversations(list, '不存在的词')).toEqual([]);
+  });
+
+  it('关键词首尾空白被忽略', () => {
+    expect(filterConversations(list, '  天气  ').map((c) => c.id)).toEqual(['a']);
   });
 });

@@ -1,5 +1,10 @@
 const TAVILY_URL = 'https://api.tavily.com/search';
 
+// Tavily 限制查询词长度，超过会返回 400。留点余量截到 380。
+const MAX_QUERY_LEN = 380;
+// Tavily 要求查询词至少 2 个字符，过短会返回 400。
+const MIN_QUERY_LEN = 2;
+
 export interface SearchResult {
   title: string;
   url: string;
@@ -36,6 +41,14 @@ export async function search(
   maxResults = 5,
   signal?: AbortSignal
 ): Promise<SearchResult[]> {
+  // 超长查询词 Tavily 会拒（400），截断到上限；并去掉首尾空白
+  const q = query.trim().slice(0, MAX_QUERY_LEN);
+
+  // 查询词过短 Tavily 也会拒（400）；直接跳过搜索、返回空结果，由模型用已有知识回答
+  if (q.length < MIN_QUERY_LEN) {
+    return [];
+  }
+
   let res: Response;
   try {
     res = await fetch(TAVILY_URL, {
@@ -45,7 +58,7 @@ export async function search(
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        query,
+        query: q,
         max_results: maxResults,
         search_depth: 'basic',
       }),
@@ -56,7 +69,16 @@ export async function search(
   }
 
   if (!res.ok) {
-    throw new Error(`联网搜索失败（${res.status}），请检查 Tavily Key`);
+    // 401/403 才是 Key 的问题；其余区分提示，避免误导
+    if (res.status === 401 || res.status === 403) {
+      throw new Error('联网搜索失败：Tavily Key 无效或已过期，请检查');
+    }
+    if (res.status === 429) {
+      throw new Error('联网搜索失败：Tavily 额度已用尽或请求过于频繁');
+    }
+    // 其余错误：把 Tavily 返回的具体原因带出来，便于定位
+    const detail = await res.text().catch(() => '');
+    throw new Error(`联网搜索失败（${res.status}）：${detail.slice(0, 200)}`);
   }
 
   const data = await res.json();

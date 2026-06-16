@@ -7,14 +7,20 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
+    "gen:icon": "node build/gen-icon.mjs",
     "build": "tsc --noEmit && vite build && electron-builder --win",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
+    "highlight.js": "^11.11.1",
+    "mammoth": "^1.12.0",
+    "pdf-parse": "^2.4.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-markdown": "^9.0.1"
+    "react-markdown": "^9.0.1",
+    "rehype-highlight": "^7.0.2",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@types/react": "^18.3.3",
@@ -22,6 +28,8 @@
     "@vitejs/plugin-react": "^4.3.1",
     "electron": "^31.3.1",
     "electron-builder": "^24.13.3",
+    "png-to-ico": "^3.0.1",
+    "sharp": "^0.35.0",
     "typescript": "^5.5.3",
     "vite": "^5.4.0",
     "vite-plugin-electron": "^0.28.7",
@@ -31,9 +39,13 @@
   "build": {
     "appId": "com.deepseek.desktop",
     "productName": "DeepSeek Desktop",
-    "files": ["dist", "dist-electron"],
+    "files": [
+      "dist",
+      "dist-electron"
+    ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico"
     }
   }
 }

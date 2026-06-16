@@ -70,10 +70,38 @@ export function upsertConversation(
     : [...list, conv];
 }
 
+/**
+ * 返回指定 id 那条消息之前的所有消息（不含该条）。
+ * 用于「重新生成」「编辑重发」时截断历史。id 不存在则原样返回。纯函数。
+ */
+export function messagesBefore(
+  messages: ChatMessage[],
+  id: string
+): ChatMessage[] {
+  const idx = messages.findIndex((m) => m.id === id);
+  return idx < 0 ? messages : messages.slice(0, idx);
+}
+
 /** 删除指定会话，返回新数组 */
 export function removeConversation(
   list: Conversation[],
   id: string
 ): Conversation[] {
   return list.filter((c) => c.id !== id);
+}
+
+/**
+ * 按关键词过滤会话：匹配标题或任一条消息正文（大小写不敏感）。
+ * 空白关键词返回原列表。纯函数，便于单元测试。
+ */
+export function filterConversations(
+  list: Conversation[],
+  query: string
+): Conversation[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return list;
+  return list.filter((c) => {
+    if (c.title.toLowerCase().includes(q)) return true;
+    return c.messages.some((m) => m.content.toLowerCase().includes(q));
+  });
 }

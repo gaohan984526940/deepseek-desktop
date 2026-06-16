@@ -3,10 +3,13 @@ export type Model = 'deepseek-v4-flash' | 'deepseek-v4-pro';
 export type Role = 'user' | 'assistant';
 
 // 主进程读文件返回结果
+// kind='image' 时 dataUrl 有值（base64），content 为空；其余 kind 用 content
 export interface FileReadResult {
   path: string;
   ok: boolean;
+  kind: 'text' | 'image';
   content: string;
+  dataUrl: string;
   error: string;
 }
 
@@ -15,6 +18,7 @@ export interface FileAttachment {
   path: string;
   name: string;
   ok: boolean;
+  isImage?: boolean; // 图片走识别，标签文案不同
 }
 
 export interface ChatMessage {
@@ -44,8 +48,16 @@ declare global {
       setApiKey: (apiKey: string) => Promise<boolean>;
       getTavilyApiKey: () => Promise<string>;
       setTavilyApiKey: (key: string) => Promise<boolean>;
+      getZhipuApiKey: () => Promise<string>;
+      setZhipuApiKey: (key: string) => Promise<boolean>;
+      describeImage: (
+        apiKey: string,
+        dataUrl: string
+      ) => Promise<{ ok: boolean; text: string; error: string }>;
       getConversations: () => Promise<unknown[]>;
       saveConversations: (list: unknown[]) => Promise<boolean>;
+      getPresetId: () => Promise<string>;
+      setPresetId: (id: string) => Promise<boolean>;
       getCompact: () => Promise<{
         compactThreshold: number;
         keepRecent: number;
@@ -55,6 +67,8 @@ declare global {
         keepRecent: number
       ) => Promise<boolean>;
       readFile: (filePath: string) => Promise<FileReadResult>;
+      pickFiles: () => Promise<string[]>;
+      saveFile: (defaultName: string, content: string) => Promise<boolean>;
     };
   }
 }
